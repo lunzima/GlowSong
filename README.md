@@ -2,15 +2,15 @@
 
 ![](preview.png)
 
-12–16px 走内嵌点阵的中文宋体，给屏幕用。点阵档位五个：12、13、14、15、16 像素，
-这个区间之外走轮廓。字符集到 GBK（CP936）级，另附 CJK 扩展 A 的缺字回退。
+面向屏幕显示的中文宋体。12–16 像素范围内使用内嵌点阵，共 12、13、14、15、16
+五档，其余字号使用轮廓。字符集覆盖 GBK（CP936），另附 CJK 扩展 A 作为缺字回退。
 
 每个字符集有比例与等宽两款，字形与度量完全相同，区别只在 `isFixedPitch` 与
 PANOSE 两个标志位。ASCII 一律半角（0.5 em），全角一律 1 em，字体只有这两种宽度。
 
-## 这里有什么
+## 内容
 
-轮廓与点阵按各自的许可分开发布，由你在本地拼合。
+轮廓与点阵按各自的许可分别发布，需在本地拼合使用。
 
 | 目录 / 文件 | 内容 | 许可 |
 |---|---|---|
@@ -21,14 +21,14 @@ PANOSE 两个标志位。ASCII 一律半角（0.5 em），全角一律 1 em，�
 | `65-glowsong.conf`、`check-fontconfig.sh` | fontconfig 配置与自查脚本 | CC0 1.0 |
 | `APPENDIX-toolkits.md` | 各桌面工具包行为的实测记录（英文） | CC0 1.0 |
 
-各目录下的 `README.md` 讲自己那一份怎么用。
+各子目录的 `README.md` 说明对应部分的用法。
 
-`glowsong-base` 里的等宽变体（`GlowSongBaseMono-Regular.ttf`、
-`GlowSongGBBaseMono-Regular.ttf`）不需要拼合，装上就能用——它们是从对应的比
-例版派生的独立文件，不依赖点阵，也不依赖下面这一节的工具。等宽 fontconfig
-分类靠 `65-glowsong.conf`，见该文件内的说明。
+`glowsong-base` 中的等宽变体（`GlowSongBaseMono-Regular.ttf`、
+`GlowSongGBBaseMono-Regular.ttf`）无需拼合，可直接安装。它们是由对应比例版派生的
+独立文件，不依赖点阵，也不依赖下节的工具。等宽款的 fontconfig 分类由
+`65-glowsong.conf` 处理，说明见该文件。
 
-## 拼起来
+## 本地拼合
 
 需要一个 C99 编译器，无其他依赖。
 
@@ -52,7 +52,7 @@ make -C "$GRAFT"
 
 `GlowSongExtA-Regular.ttf` 是纯轮廓，不需要拼合。
 
-## 装上
+## 安装
 
 Linux：
 

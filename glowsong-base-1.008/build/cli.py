@@ -91,7 +91,11 @@ def main(argv: list[str] | None = None) -> int:
                 use_hinting=args.hinting)
             print(f"  {out.name:28s} {size / 1048576:5.2f} MB  "
                   f"({time.time() - target_started:.0f}s)", flush=True)
-    except RuntimeError as exc:
+    except FileNotFoundError as exc:
+        parser.exit(1, f"error: {exc}\n"
+                       "the source archives may be missing; "
+                       "run: python -m build.fetch_sources\n")
+    except (RuntimeError, ValueError) as exc:
         parser.exit(1, f"error: {exc}\n")
     print(f"total {time.time() - started:.0f}s", flush=True)
     return 0

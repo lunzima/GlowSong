@@ -158,10 +158,6 @@ LETTER_RANGES = (
 )
 
 
-def _is_letter(codepoint: int) -> bool:
-    return any(lo <= codepoint <= hi for lo, hi in LETTER_RANGES)
-
-
 UNHINTED_RANGES = (
     (0x2500, 0x25FF),   # box drawing, block elements, geometric shapes
 )
@@ -320,14 +316,6 @@ def _is_bare(codepoint: int) -> bool:
     if _claimed(codepoint):
         return False
     return any(lo <= codepoint <= hi for lo, hi in UNHINTED_SYMBOLS)
-
-
-def ttfautohint_available() -> bool:
-    """Whether ttfautohint is usable inside WSL."""
-    try:
-        return _wsl("command -v ttfautohint").returncode == 0
-    except Exception:  # noqa: BLE001
-        return False
 
 
 def ttfautohint_available() -> bool:

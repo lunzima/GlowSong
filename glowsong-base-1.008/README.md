@@ -15,7 +15,7 @@
 | `GlowSongBaseMono-Regular.ttf` | GBK 全集，等宽 |
 | `GlowSongGBBaseMono-Regular.ttf` | GB2312 子集，等宽 |
 | `GlowSongExtA-Regular.ttf` | CJK 扩展 A 的缺字回退，无需拼合 |
-| `build/` | 生成上面五个文件的矢量管线源码 |
+| `build/` | 生成比例版与 Ext A 的矢量管线源码 |
 
 两份等宽字体由 `sbitgraft --derive-mono` 从对应的比例版派生，只改族名、
 `post.isFixedPitch`、PANOSE 三处，字形与度量逐字节不变。之所以独立成文件，而不是
@@ -49,7 +49,7 @@ CP936 双字节字符及制表符区块为整格 256 单位（1 em），希腊�
 字体不含 `GSUB`/`GPOS`、`kern` 与竖排表。
 
 带有 Chlorophytum 生成的 TrueType 指令，收益集中在 12px 及以下的密集汉字：横画不
-粘连，笔画数可辨。只在大字号用字或在意外体积时，可用另一份下载中的
+粘连，笔画数可辨。只在大字号用字或在意外文件体积时，可用另一份下载中的
 `sbitgraft --strip` 将其去除，轮廓、度量、字符映射与命名均不受影响。
 
 ## 字形来源
@@ -84,7 +84,8 @@ SC 2.003R，版本与校验和记录在 `build/fetch_sources.py`。
 python -m unittest discover -s ../tests -v
 ```
 
-测试读取根目录的五个成品，核对全部字面的布局度量、轮廓行框和请求缺少工具时的报错；另核对制表符的 y 映射表与其越界报错。
+测试读取根目录的五个成品，核对全部字面的布局度量、轮廓行框和请求缺少工具时的
+报错；另核对制表符的 y 映射表与其越界报错。
 
 ## 许可
 

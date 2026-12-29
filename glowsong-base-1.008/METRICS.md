@@ -67,6 +67,29 @@ SimSun、NSimSun 的 sx/cap 为 116/175，SimHei 为 117/176；本字体实际�
 改变布局度量。厂商字符串为 `GSng`。系统字体的 PANOSE 是 SimSun `2/1/6/0`、
 NSimSun `2/1/6/9`、SimHei `2/1/6/9`；本字体按自己的字面另写。
 
+## PANOSE 与 gasp
+
+PANOSE 只向字体匹配器描述字形类别，不参与字宽、行高或度量计算。两套 Glow 字体共用
+family 2（Latin text）、weight 5 和 proportion 0/9（比例/等宽）；只有 serif 档按字形
+风格分开：GlowHei 是黑体，取 11（Normal Sans）；GlowSong 是宋体，取 2（Cove）。
+本字体其余分类项为 0。这是对成品字形的描述，不沿用 SimSun、NSimSun 的 serif 1；
+Ext A 单款也保留宋体的 serif 2。内嵌点阵两款沿用相同分类，只以族名区分。
+
+`gasp` 描述不同像素尺寸下轮廓的栅格化策略。GlowHei 没有点阵，全尺寸允许
+grid-fitting 并启用灰度抗锯齿。GlowSong 的轮廓与内嵌点阵分工不同，因此阶梯按最大
+ppem 分三段：
+
+| 最大 ppem | `gasp` 值 | 含义 |
+|---|---|---|
+| 8 | `0x02` | 只用灰度抗锯齿，不给过小的尺寸强加 grid-fitting |
+| 16 | `0x01` | 只允许 grid-fitting，关闭灰度抗锯齿 |
+| `0xFFFF` | `0x03` | grid-fitting 与灰度抗锯齿都启用 |
+
+9–16px 通常直接由内嵌点阵成像；这一段的轮廓设置是给没有对应点阵而回退到轮廓的字形
+用的，单色渲染能让回退字形与旁边的点阵保持同样的黑白边缘。17px 起点阵停止、轮廓接手，
+重新启用灰度抗锯齿。带 hinting 与不带 hinting 的成品共用同一阶梯，不另设无 hinting
+变体。`head.lowestRecPPEM` 仍为 12。
+
 ## 制表符与行框
 
 GlowSong 的制表符由已发布的轮廓反推并重建，原发布使用 -56..236 的框。为与

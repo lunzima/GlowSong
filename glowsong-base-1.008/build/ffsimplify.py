@@ -57,8 +57,9 @@ glyph order; downgrades `post` to format 2, putting glyph names back on disk;
 and adds `FFTM` and `GDEF`. Transplanting keeps the table layout ours.
 
 Needs python3-fontforge inside WSL, and freetype-py and Pillow here for the
-comparison. Without any of them the step is skipped: a larger font, but a
-correct one. It is deliberately not possible to simplify without checking.
+comparison. Without any of them available() is false and a requested build
+fails before producing a font. It is deliberately not possible to simplify
+without checking.
 """
 import array
 import subprocess
@@ -137,7 +138,8 @@ def available() -> bool:
 
     The rasteriser is as much a requirement as FontForge. Simplifying without
     checking the result is what damaged the outlines this check exists to
-    catch, so its absence skips the step rather than relaxing it.
+    catch, so its absence makes the requested step fail rather than relaxing
+    the check.
     """
     if freetype is None:
         return False

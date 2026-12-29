@@ -47,10 +47,11 @@ configurations.
 Runs before the strikes are attached. Chlorophytum writes the font through
 ot-builder, which does not carry EBDT and EBLC across.
 
-Needs ttfautohint, and Node with a set of npm packages, all inside WSL. Without them the step is skipped and the font ships
-unhinted, which is correct but softer above 16px.
+Needs ttfautohint, and Node with a set of npm packages, all inside WSL. A
+requested build fails if Chlorophytum is absent. Without ttfautohint the whole
+font goes through Chlorophytum instead of splitting the letters out.
 
-    python -m build.cli full --no-hinting
+    python -m build.cli full --hinting
 """
 import hashlib
 import io
@@ -84,7 +85,7 @@ JOBS = 8
 # Two and a half hours was not enough: the Base charset is larger again than
 # GBK and ran past it. Six leaves room for the largest target on a slower
 # machine, and the cache makes a rebuild far cheaper than the first run.
-TIMEOUT = 21600
+TIMEOUT = 43200
 
 # Names the working directory when the caller does not supply one, so a
 # stray one is traceable to the project that left it.

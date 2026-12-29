@@ -1,6 +1,16 @@
 # Build products, not sources.
 sbitgraft-*/sbitgraft
 sbitgraft-*/*.o
+sbitgraft-*/*.exe
+__pycache__/
+*.pyc
+
+# Local build trees: the source fonts under work/, the products under out/.
+# The downloaded source archives live in sources/ and are not tracked either.
+work/
+out/
+glowsong-base-*/sources/
+.gotmp-*/
 *.ttc
 GlowSong-Regular.ttf
 GlowSongMono-Regular.ttf

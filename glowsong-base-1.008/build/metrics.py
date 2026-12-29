@@ -24,9 +24,23 @@ def _names() -> dict:
 VERSION = _names()["version"]
 VENDOR_ID = _names()["vendor_id"]
 
-# Design metrics, matching the reference font.
+# Typographic metrics shared by all three reference fonts.
 ASCENT, DESCENT, LINE_GAP = 220, -36, 36
-WIN_ASCENT, WIN_DESCENT = 220, 36
+
+# The full line box shared with GlowHei. The references draw inside 220/-36;
+# this series carries its box rules through the complete 292-unit advance.
+WIN_ASCENT, WIN_DESCENT = 232, 60
+
+# OS/2 and post values shared by SimSun, NSimSun and SimHei. Glyph-dependent
+# heights and coverage-derived fields remain calculated for each face.
+SUBSCRIPT_X_SIZE = SUBSCRIPT_Y_SIZE = 128
+SUBSCRIPT_X_OFFSET, SUBSCRIPT_Y_OFFSET = 0, 16
+SUPERSCRIPT_X_SIZE = SUPERSCRIPT_Y_SIZE = 128
+SUPERSCRIPT_X_OFFSET, SUPERSCRIPT_Y_OFFSET = 0, 128
+STRIKEOUT_SIZE, STRIKEOUT_POSITION = 12, 65
+UNDERLINE_POSITION, UNDERLINE_THICKNESS = -22, 12
+HEAD_FLAGS = 0x000B
+MAX_CONTEXT = 1
 
 # OS/2.xAvgCharWidth, which GDI hands applications as tmAveCharWidth. The half
 # width, not the mean over the glyph set: applications size a character cell
@@ -55,8 +69,8 @@ GASP_RANGES = {8: 0x02, 16: 0x01, 0xFFFF: 0x03}
 # stripped back with `sbitgraft --strip` then renders like the released font
 # rather than merely holding the same outlines.
 
-# Smallest strike is 12px; below that there is nothing to show.
-LOWEST_REC_PPEM = 8
+# No glyph may be drawn below 12 ppem; outlines carry instructions above it.
+LOWEST_REC_PPEM = 12
 
 FSSELECTION_REGULAR = 0x40
 CODEPAGE_LATIN1 = 1 << 0        # CP1252
@@ -167,16 +181,16 @@ def apply_names(font: TTFont, spec: FontSpec) -> None:
 
 
 def _measure(font: TTFont, char: str, default: int) -> int:
-    """Height of one character's glyph, or the default if it is absent."""
+    """Height of one character's glyph, or the default when it is absent.
+
+    OS/2 asks for zero when the font has no such letter, as Ext A has neither
+    lowercase x nor uppercase H; a made-up height would misstate the face.
+    """
     name = font.getBestCmap().get(ord(char))
     if name is None:
         return default
     g = font["glyf"][name]
     return int(g.yMax) if getattr(g, "numberOfContours", 0) > 0 else default
-
-
-# The reference font's single line spacing: (220 + 36 + 36) / 256 = 1.14 em.
-TARGET_LINE_HEIGHT = ASCENT - DESCENT + LINE_GAP
 
 
 def ink_extent(font: TTFont) -> tuple[int, int]:
@@ -193,25 +207,18 @@ def ink_extent(font: TTFont) -> tuple[int, int]:
 
 
 def win_metrics(font: TTFont) -> tuple[int, int, int]:
-    """Compute (usWinAscent, usWinDescent, lineGap).
+    """Return the shared Win ascent, descent and hhea line gap.
 
-    The win metrics must cover every bit of ink, because Windows clips to
-    them. Measured casualties otherwise: descenders reaching -71, accented
-    Cyrillic and box-drawing verticals reaching 240.
-
-    the reference font's own 220/36 cannot be reused. Its latin was drawn for a 256 upem and
-    descends only to -34, whereas ours is scaled down from a 1000 or 2048 upem
-    design with deeper descenders, so the proportions differ and the ink spills.
-
-    `lineGap` makes up the difference: if the win metrics still fall short of the
-    original line height it pads to match, keeping single spacing at 1.14 em in
-    legacy GDI applications; if they already exceed it, the gap is zero.
+    The box is fixed across every GlowHei and GlowSong face. Growth would make
+    one product lay out differently, so ink outside it is an outline error.
     """
     need_asc, need_desc = ink_extent(font)
-    asc = max(ASCENT, need_asc)
-    desc = max(-DESCENT, need_desc)
-    gap = max(0, TARGET_LINE_HEIGHT - (asc + desc))
-    return asc, desc, gap
+    if need_asc > WIN_ASCENT or need_desc > WIN_DESCENT:
+        raise ValueError(
+            f"ink reaches {need_asc}/-{need_desc}, outside the shared "
+            f"{WIN_ASCENT}/-{WIN_DESCENT} line box"
+        )
+    return WIN_ASCENT, WIN_DESCENT, 0
 
 
 def apply_os2(font: TTFont, spec: FontSpec) -> None:
@@ -232,11 +239,21 @@ def apply_os2(font: TTFont, spec: FontSpec) -> None:
     asc, desc, _ = win_metrics(font)
     o2.usWinAscent = asc
     o2.usWinDescent = desc
-    o2.sxHeight = _measure(font, "x", 112)
-    o2.sCapHeight = _measure(font, "H", 160)
+    o2.sxHeight = _measure(font, "x", 0)
+    o2.sCapHeight = _measure(font, "H", 0)
     o2.usDefaultChar = 0
     o2.usBreakChar = 32
-    o2.usMaxContext = 0
+    o2.usMaxContext = MAX_CONTEXT
+    o2.ySubscriptXSize = SUBSCRIPT_X_SIZE
+    o2.ySubscriptYSize = SUBSCRIPT_Y_SIZE
+    o2.ySubscriptXOffset = SUBSCRIPT_X_OFFSET
+    o2.ySubscriptYOffset = SUBSCRIPT_Y_OFFSET
+    o2.ySuperscriptXSize = SUPERSCRIPT_X_SIZE
+    o2.ySuperscriptYSize = SUPERSCRIPT_Y_SIZE
+    o2.ySuperscriptXOffset = SUPERSCRIPT_X_OFFSET
+    o2.ySuperscriptYOffset = SUPERSCRIPT_Y_OFFSET
+    o2.yStrikeoutSize = STRIKEOUT_SIZE
+    o2.yStrikeoutPosition = STRIKEOUT_POSITION
     o2.ulCodePageRange1 = CODEPAGE_LATIN1 | (CODEPAGE_GBK if spec.gbk_codepage else 0)
     o2.ulCodePageRange2 = 0
     o2.recalcUnicodeRanges(font, pruneOnly=False)
@@ -256,10 +273,7 @@ def apply_os2(font: TTFont, spec: FontSpec) -> None:
 
 
 def apply_hhea(font: TTFont) -> None:
-    """hhea follows the Windows convention and tracks the win metrics.
-
-    Its lineGap pads the line height back towards the original 1.14 em.
-    """
+    """hhea follows the Windows convention and uses the same full line box."""
     asc, desc, gap = win_metrics(font)
     hhea = font["hhea"]
     hhea.ascender = asc
@@ -270,6 +284,7 @@ def apply_hhea(font: TTFont) -> None:
 def apply_head(font: TTFont, spec: FontSpec) -> None:
     head = font["head"]
     head.macStyle = 0                    # regular; must agree with fsSelection
+    head.flags = HEAD_FLAGS
     head.lowestRecPPEM = LOWEST_REC_PPEM
     head.fontRevision = float(VERSION)
     _ = spec
@@ -280,8 +295,8 @@ def apply_post(font: TTFont, spec: FontSpec) -> None:
     post.formatType = 3.0                # drop glyph names, as the reference font does
     post.isFixedPitch = 1 if spec.monospace else 0
     post.italicAngle = 0
-    post.underlinePosition = -20
-    post.underlineThickness = 12
+    post.underlinePosition = UNDERLINE_POSITION
+    post.underlineThickness = UNDERLINE_THICKNESS
 
 
 def apply_gasp(font: TTFont) -> None:

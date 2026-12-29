@@ -11,24 +11,6 @@ WQY_TAR = SOURCES / "wqy-bitmapsong-bdf.tar.gz"
 SHS_ZIP = SOURCES / "SourceHanSerifSC.zip"
 LIBERATION_TAR = SOURCES / "liberation.tar.gz"
 
-# X.org bitmap font packages, keyed by short name.
-#
-# Licences differ and the difference matters for the split distribution:
-# misc-fixed and sony are public domain outright, while Schumacher clean is an
-# MIT/X11 style licence that requires its copyright notice to travel with any
-# redistribution. All three are GPL-compatible.
-#
-# Only "misc" is used by the build. The other two are the rejected candidates,
-# kept so explore/latin_bitmap_style.py can still reproduce the comparison that
-# settled the choice. The remaining nine font-*-misc packages were
-# surveyed and hold no usable candidate: the CJK ones (isas, jis, daewoo) have
-# an empty ASCII range, and mutt and sun are proportional.
-XORG_PACKAGES = {
-    "misc": SOURCES / "font-misc-misc-1.1.3.tar.xz",
-    "sony": SOURCES / "font-sony-misc-1.0.4.tar.xz",
-    "clean": SOURCES / "font-schumacher-misc-1.1.3.tar.xz",
-}
-
 _SIZE = re.compile(r"^SIZE\s+(\d+)", re.M)
 
 
@@ -81,23 +63,6 @@ def wqy_strikes() -> dict[int, str]:
                 raise ValueError(f"duplicate {size}px strike: {out[size]} and {name}")
             out[size] = name
     return out
-
-
-def xorg_available(package: str) -> bool:
-    path = XORG_PACKAGES.get(package)
-    return path is not None and path.exists()
-
-
-@lru_cache(maxsize=None)
-def read_xorg_bdf(package: str, stem: str) -> str:
-    """Read one BDF out of an X.org font package, by font name such as 8x16."""
-    path = XORG_PACKAGES[package]
-    suffix = f"/{stem}.bdf"
-    with tarfile.open(path) as archive:
-        for name in archive.getnames():
-            if name.endswith(suffix):
-                return archive.extractfile(name).read().decode("latin-1")
-    raise FileNotFoundError(f"{stem}.bdf not in {path.name}")
 
 
 def _extract(archive_path: Path, member: str, dest: Path) -> Path:

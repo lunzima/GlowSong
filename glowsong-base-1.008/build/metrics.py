@@ -281,13 +281,12 @@ def apply_hhea(font: TTFont) -> None:
     hhea.lineGap = gap
 
 
-def apply_head(font: TTFont, spec: FontSpec) -> None:
+def apply_head(font: TTFont) -> None:
     head = font["head"]
     head.macStyle = 0                    # regular; must agree with fsSelection
     head.flags = HEAD_FLAGS
     head.lowestRecPPEM = LOWEST_REC_PPEM
     head.fontRevision = float(VERSION)
-    _ = spec
 
 
 def apply_post(font: TTFont, spec: FontSpec) -> None:
@@ -312,6 +311,6 @@ def apply(font: TTFont, spec: FontSpec) -> None:
     apply_names(font, spec)
     apply_hhea(font)
     apply_os2(font, spec)
-    apply_head(font, spec)
+    apply_head(font)
     apply_post(font, spec)
     apply_gasp(font)

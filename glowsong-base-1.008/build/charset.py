@@ -150,16 +150,3 @@ def full() -> frozenset[int]:
 def ext_a() -> frozenset[int]:
     """Ext A supplement, shipped as a separate fallback, disjoint from full()."""
     return frozenset(EXT_A) - full()
-
-
-def _is_hanzi(cp: int) -> bool:
-    return 0x4E00 <= cp <= 0x9FA5 or 0x3400 <= cp <= 0x4DB5
-
-
-def summary() -> dict[str, dict[str, int]]:
-    """Glyph composition per build, for verification and size accounting."""
-    out = {}
-    for name, cps in (("slim", slim()), ("full", full()), ("ext_a", ext_a())):
-        han = sum(1 for c in cps if _is_hanzi(c))
-        out[name] = {"total": len(cps), "hanzi": han, "non_hanzi": len(cps) - han}
-    return out

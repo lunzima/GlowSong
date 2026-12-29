@@ -9,9 +9,7 @@ archives are only accepted when their hash matches and are never overwritten.
 
 Source Han Serif is pinned to release 2.003R. WenQuanYi is 1.0.0-RC1, the
 current SourceForge release; its archive keeps the module's expected filename
-because `build.sources` reads that path. The X.org misc package is not needed
-by the outline build, only by the bitmap exploration script that `build.sources`
-keeps its constants for.
+because `build.sources` reads that path.
 """
 import argparse
 import hashlib
@@ -41,12 +39,6 @@ DOWNLOADS = {
         "https://github.com/liberationfonts/liberation-fonts/files/"
         "7261482/liberation-fonts-ttf-2.1.5.tar.gz",
         "7191c669bf38899f73a2094ed00f7b800553364f90e2637010a69c0e268f25d0",
-    ),
-    "xorg": (
-        sources.XORG_PACKAGES["misc"],
-        "https://www.x.org/releases/individual/font/"
-        "font-misc-misc-1.1.3.tar.xz",
-        "79abe361f58bb21ade9f565898e486300ce1cc621d5285bec26e14b6a8618fed",
     ),
 }
 

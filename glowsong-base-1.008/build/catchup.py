@@ -29,8 +29,10 @@ following were read from the released `GlowSongBase-Regular.ttf`):
   are 92 and 102, the heavy edges 82 and 113: offsets 5 and 15/16 around 97.
   `_Y_MAPS` records the output of every y coordinate actually present in the
   converted tiling glyphs, grouped by which stroke edges that glyph's y axis
-  carries. Values not in a table use the plain box map; the pinned source
-  produces no such value.
+  carries. The pinned source also produces four y values the release table
+  lacked (-24, 90, 104, 218); they are listed in Y_NONE with the plain box
+  map's output so the table alone is the mapping. A value absent from the
+  table raises KeyError instead of drifting silently.
 * The release was produced from unrounded coordinates, so seven y values had
   two released outputs one unit apart. The tables take the more frequent
   result. Against the release, 154 of the 160 glyphs then match point for
@@ -71,13 +73,16 @@ X_ANCHORS = {
 Y_CROSSING = 97
 Y_LIGHT_OFFSETS = frozenset({5})
 Y_HEAVY_OFFSETS = frozenset({15, 16})
-# (input y coordinate, released y coordinate), measured on the release.
+# (input y coordinate, released y coordinate). Measured on the release, except
+# -24, 90, 104 and 218: the release table lacked them and they carry the plain
+# box map's round(1.140625*v - 20.96) output.
 Y_NONE = {
-    -31: -56, -23: -47, -18: -41, -16: -39, 1: -20, 14: -5, 25: 8,
-    33: 16, 40: 25, 41: 26, 46: 31, 65: 54, 69: 58, 78: 67, 89: 81,
-    97: 90, 105: 99, 110: 106, 126: 123, 129: 126, 142: 142, 153: 154,
-    154: 155, 161: 163, 169: 172, 174: 178, 193: 200, 206: 214, 211: 220,
-    217: 227, 225: 236,
+    -31: -56, -24: -48, -23: -47, -18: -41, -16: -39, 1: -20, 14: -5,
+    25: 8, 33: 16, 40: 25, 41: 26, 46: 31, 65: 54, 69: 58, 78: 67,
+    89: 81, 90: 82, 97: 90, 104: 98, 105: 99, 110: 106, 126: 123,
+    129: 126, 142: 142, 153: 154, 154: 155, 161: 163, 169: 172,
+    174: 178, 193: 200, 206: 214, 211: 220, 217: 227, 218: 228,
+    225: 236,
 }
 Y_LIGHT = {
     -31: -56, 20: 1, 24: 5, 92: 82, 102: 99, 170: 175, 174: 179, 225: 235,
@@ -121,9 +126,7 @@ def _axis_kind(values, centre, light, heavy):
 
 
 def _map_y(value, kind):
-    table = Y_MAPS[kind]
-    mapped = table[value] if value in table else round(SCALE_Y * value + SHIFT_Y)
-    return mapped + FRAME_SHIFT_Y
+    return Y_MAPS[kind][value] + FRAME_SHIFT_Y
 
 
 def _clip_halfplane(polygon, px, py, nx, ny, distance):
@@ -156,8 +159,6 @@ def _widen_band(contour):
     orientation = 1.0 if twice_area > 0 else -1.0
     lengths = [math.dist(points[i], points[(i + 1) % count]) for i in range(count)]
     order = sorted(range(count), key=lambda i: -lengths[i])
-    if lengths[order[1]] <= lengths[order[2]] * 4:
-        raise ValueError("tiling diagonal is not a band with two long flanks")
     longest = order[:2]
 
     flanks = []

@@ -4,7 +4,6 @@ The existing OTF contributes only non-bitmap tables and glyph order. Every
 strike's EBDT/EBLC tables, the strike line metrics and the hmtx advances are
 regenerated from the BDF pixels and metrics.
 """
-import argparse
 import copy
 import os
 from pathlib import Path
@@ -13,6 +12,9 @@ from fontTools.ttLib import TTFont, newTable
 from fontTools.ttLib.tables.BitmapGlyphMetrics import SmallGlyphMetrics
 from fontTools.ttLib.tables.E_B_D_T_ import ebdt_bitmap_format_2
 from fontTools.ttLib.tables.E_B_L_C_ import Strike, eblc_index_sub_table_1
+
+ROOT = Path(__file__).resolve().parent
+STRIKES = range(12, 17)
 
 
 def parse_bdf(path):
@@ -70,7 +72,7 @@ def rebuild(template_path, bdf_dir, output_path):
     by_name = {}
     for cp, name in cmap.items():
         by_name.setdefault(name, cp)
-    design_px = 16  # largest strike defines the font-wide advances on the 256-unit grid
+    design_px = STRIKES[-1]  # largest strike defines the font-wide advances on the 256-unit grid
     _, design_glyphs = parse_bdf(bdf_dir / f'glowsong-{design_px}px.bdf')
     hmtx = font['hmtx']
     for glyph_id in range(1, len(names)):
@@ -85,9 +87,9 @@ def rebuild(template_path, bdf_dir, output_path):
     ebdt.strikeData = []
     eblc = newTable('EBLC')
     eblc.version = 2.0
-    eblc.numSizes = 5
+    eblc.numSizes = len(STRIKES)
     eblc.strikes = []
-    for px in range(12, 17):
+    for px in STRIKES:
         meta, glyphs = parse_bdf(bdf_dir / f'glowsong-{px}px.bdf')
         strike = Strike()
         table = copy.deepcopy(font['EBLC'].strikes[px - 12].bitmapSizeTable)
@@ -134,12 +136,9 @@ def rebuild(template_path, bdf_dir, output_path):
 
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument('root', nargs='?', type=Path, default=Path(__file__).resolve().parent)
-    args = parser.parse_args()
-    src = args.root / 'src'
+    src = ROOT / 'src'
     for stem in ('GlowSongBitmap', 'GlowSongGBBitmap'):
-        target = args.root / f'{stem}.otb'
+        target = ROOT / f'{stem}.otb'
         rebuild(target, src, target)
         print(target.name)
 

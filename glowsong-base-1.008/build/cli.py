@@ -24,7 +24,6 @@ TARGETS = {
     "full": ("GlowSongBase-Regular.ttf", charset.full, metrics.FULL_PROP),
     "ext_a": ("GlowSongExtA-Regular.ttf", charset.ext_a, metrics.EXT_A),
 }
-ALIASES = {"gb2312": "slim", "gbk": "full", "exta": "ext_a"}
 DEFAULT_TARGETS = ("slim", "full", "ext_a")
 
 
@@ -63,7 +62,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Build GlowSong outline fonts")
     parser.add_argument(
         "targets", nargs="*",
-        help="products to build: slim (gb2312), full (gbk), ext_a; "
+        help="products to build: slim (GB2312), full (GBK), ext_a; "
              f"omit for {' '.join(DEFAULT_TARGETS)}")
     parser.add_argument("--fontforge", action="store_true",
                         help="run FontForge simplification (slow)")
@@ -71,14 +70,10 @@ def main(argv: list[str] | None = None) -> int:
                         help="run Chlorophytum/ttfautohint hinting (slow)")
     args = parser.parse_args(argv)
 
-    names = []
-    for requested in args.targets or DEFAULT_TARGETS:
-        name = ALIASES.get(requested, requested)
-        if name not in TARGETS:
-            parser.error(f"unknown target {requested!r}; choose from "
-                         f"{list(TARGETS)} (aliases: {list(ALIASES)})")
-        if name not in names:
-            names.append(name)
+    names = list(dict.fromkeys(args.targets or DEFAULT_TARGETS))
+    unknown = [name for name in names if name not in TARGETS]
+    if unknown:
+        parser.error(f"unknown target {unknown}; choose from {list(TARGETS)}")
 
     started = time.time()
     try:

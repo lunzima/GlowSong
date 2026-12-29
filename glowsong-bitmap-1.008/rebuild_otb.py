@@ -1,7 +1,8 @@
 """Rebuild both bitmap OTFs from the BDF sources in src/.
 
-The existing OTF contributes only non-bitmap metadata and glyph order. Every
-strike's EBDT/EBLC tables are regenerated from the BDF pixels and metrics.
+The existing OTF contributes only non-bitmap tables and glyph order. Every
+strike's EBDT/EBLC tables, the strike line metrics and the hmtx advances are
+regenerated from the BDF pixels and metrics.
 """
 import argparse
 import copy
@@ -15,12 +16,17 @@ from fontTools.ttLib.tables.E_B_L_C_ import Strike, eblc_index_sub_table_1
 
 
 def parse_bdf(path):
+    meta = {}
     glyphs = {}
     cur = None
     in_bitmap = False
     for raw in Path(path).read_bytes().splitlines():
         line = raw.decode('ascii').strip()
-        if line.startswith('STARTCHAR '):
+        if line.startswith('FONT_ASCENT '):
+            meta['ascent'] = int(line.split()[1])
+        elif line.startswith('FONT_DESCENT '):
+            meta['descent'] = int(line.split()[1])
+        elif line.startswith('STARTCHAR '):
             cur = {'rows': []}
         elif cur is None:
             continue
@@ -38,7 +44,7 @@ def parse_bdf(path):
             in_bitmap = False
         elif in_bitmap:
             cur['rows'].append(int(line, 16))
-    return glyphs
+    return meta, glyphs
 
 
 def packed_image(glyph):
@@ -64,6 +70,16 @@ def rebuild(template_path, bdf_dir, output_path):
     by_name = {}
     for cp, name in cmap.items():
         by_name.setdefault(name, cp)
+    design_px = 16  # largest strike defines the font-wide advances on the 256-unit grid
+    _, design_glyphs = parse_bdf(bdf_dir / f'glowsong-{design_px}px.bdf')
+    hmtx = font['hmtx']
+    for glyph_id in range(1, len(names)):
+        name = names[glyph_id]
+        cp = by_name.get(name)
+        if cp is None:
+            continue
+        advance = design_glyphs[cp]['advance'] * font['head'].unitsPerEm // design_px
+        hmtx.metrics[name] = (advance, hmtx.metrics[name][1])
     ebdt = newTable('EBDT')
     ebdt.version = 2.0
     ebdt.strikeData = []
@@ -72,9 +88,11 @@ def rebuild(template_path, bdf_dir, output_path):
     eblc.numSizes = 5
     eblc.strikes = []
     for px in range(12, 17):
-        glyphs = parse_bdf(bdf_dir / f'glowsong-{px}px.bdf')
+        meta, glyphs = parse_bdf(bdf_dir / f'glowsong-{px}px.bdf')
         strike = Strike()
         table = copy.deepcopy(font['EBLC'].strikes[px - 12].bitmapSizeTable)
+        table.hori.ascender = table.vert.ascender = meta['ascent']
+        table.hori.descender = table.vert.descender = -meta['descent']
         table.indexSubTableArrayOffset = 0
         table.indexTablesSize = 0
         table.numberOfIndexSubTables = 1

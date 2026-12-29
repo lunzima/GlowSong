@@ -5,8 +5,12 @@
 面向屏幕显示的中文宋体。12–16 像素范围内使用内嵌点阵，共 12、13、14、15、16
 五档，其余字号使用轮廓。字符集覆盖 GBK（CP936），另附 CJK 扩展 A 作为缺字回退。
 
-每个字符集有比例与等宽两款，字形与度量完全相同，区别只在 `isFixedPitch` 与
-PANOSE 两个标志位。ASCII 一律半角（0.5 em），全角一律 1 em，字体只有这两种宽度。
+GBK 与 GB2312 各有比例与等宽两款，同组两款的字形与度量相同，仅族名、`isFixedPitch`
+与 PANOSE 不同；Ext A 为单款。ASCII 为半角（0.5 em）；CP936 双字节字符及制表符
+区块为整格（1 em），包括希腊字母、西里尔字母与带重音的拉丁字母。字体只有这两种宽度。
+
+全部字面与星霞黑体共用 1.140625 em 的行高（292/256），可按同一基线混排；完整度量与
+系统宋体、黑体的逐字段比较见 `glowsong-base-1.008/METRICS.md`。
 
 ## 内容
 
@@ -17,7 +21,7 @@ PANOSE 两个标志位。ASCII 一律半角（0.5 em），全角一律 1 em，�
 | `glowsong-base-1.008/` | 轮廓字体、Ext A、矢量管线源码 | SIL OFL 1.1 |
 | `glowsong-bitmap-1.008/` | 点阵字体、五档 BDF 源码 | GPL v2 + 字体嵌入例外 |
 | `sbitgraft-1.008/` | 拼合工具，单个 C 文件 | MIT |
-| `LICENSE-MIT` | 字体 `fpgm` 内含的 hinting 运行时的许可 | MIT |
+| `LICENSE-MIT` | 字体 `fpgm` 表内 hinting 运行时的许可 | MIT |
 | `65-glowsong.conf`、`check-fontconfig.sh` | fontconfig 配置与自查脚本 | CC0 1.0 |
 | `APPENDIX-toolkits.md` | 各桌面工具包行为的实测记录（英文） | CC0 1.0 |
 
@@ -47,10 +51,10 @@ make -C "$GRAFT"
                           GlowSong-Regular.ttf GlowSongMono-Regular.ttf
 ```
 
-把 `GlowSongBase` 换成 `GlowSongGBBase`、`GlowSongBitmap` 换成 `GlowSongGBBitmap`
-即得 GB2312 版。两侧字符集必须一致，工具会先比对，不一致就报错退出。
+把 `GlowSongBase` 换成 `GlowSongGBBase`、`GlowSongBitmap` 换成 `GlowSongGBBitmap`，
+即得到 GB2312 版。两侧字符集必须一致，工具会先行比对，不一致时报错退出。
 
-`GlowSongExtA-Regular.ttf` 是纯轮廓，不需要拼合。
+`GlowSongExtA-Regular.ttf` 只有轮廓，不需要拼合。
 
 ## 安装
 
@@ -64,51 +68,53 @@ cp 65-glowsong.conf ~/.config/fontconfig/conf.d/
 fc-cache -f
 ```
 
-配置文件与 `fc-cache -f` 都不能省，它们管三件事。
+配置文件与 `fc-cache -f` 都不可省略，作用有三项。
 
-一是内嵌点阵的开关。配置在 12–16px 打开内嵌点阵、关掉抗锯齿，17px 以上反过来。
-这两项的默认值本来就对，但桌面环境与发行版常会改动；文件编号 65，排在
-`50-user.conf` 与 `51-local.conf` 之后，因此压得住用户配置与发行版的本地配置。
+其一，控制内嵌点阵。配置在 12–16px 启用内嵌点阵并关闭抗锯齿，17px 及以上相反。
+这两项的默认值本已正确，但桌面环境与发行版可能改动。文件编号 65，排在
+`50-user.conf` 与 `51-local.conf` 之后，优先级高于用户配置与发行版本的本地配置。
 
-二是等宽分类。fontconfig 扫描字体时按 advance 的种类推断 `spacing`：只有一种是
-`FC_MONO`（100），两种且恰好成倍是 `FC_DUAL`（90）。半宽 ASCII 配全宽汉字必然落在
-后者，Sarasa、思源等宽黑体同样如此。Pango 把 `FC_DUAL` 视为等宽，GTK 系因此无碍；
-Qt 系（含 TDE 的 TQt3）要求 `spacing` 不小于 100，缺了这个文件，等宽那一款就不会
-出现在它们的等宽字体列表里，不过按名字仍然选得到。
+其二，修正等宽分类。fontconfig 扫描字体时按 advance 的种数推断 `spacing`：只有一种
+为 `FC_MONO`（100），恰好两种且成倍数关系为 `FC_DUAL`（90）。半宽 ASCII 与全宽汉字
+并存，必然落入后者，Sarasa、思源等宽黑体也是如此。Pango 将 `FC_DUAL` 视为等宽，
+GTK 系不受影响；Qt 系（含 TDE 的 TQt3）要求 `spacing` 不小于 100，缺少此文件时等宽款
+不会出现在其等宽字体列表中，但按名称仍可选中。
 
-这一点在字体内部无法修正。fontconfig 计算 `spacing` 时只数 advance，不读
-`post.isFixedPitch`，也不读 PANOSE；这两个字段本字体都已按等宽正确填写，Windows
-下的分类因此是好的。配置用一条扫描期规则改写该值，而字体列表建自扫描缓存，所以
-安装后必须跑 `fc-cache -f`，否则旧判定会留在缓存里。
+这一项无法在字体内部修正。fontconfig 计算 `spacing` 时只统计 advance，不读
+`post.isFixedPitch`，也不读 PANOSE。本字体已按等宽正确填写这两个字段，Windows 下的
+分类正常。配置通过扫描期规则改写该值，而字体列表取自扫描缓存，因此安装后必须运行
+`fc-cache -f`，否则缓存中会保留旧判定。
 
-三是旧族名映射。配置把几个常见的旧宋体族名指向本字体，写死那些名字的老文档因此
-也能用。
+其三，映射旧族名。配置把几个常见的旧宋体族名指向本字体，仍引用旧名的文档也能正常
+显示。
 
-装完可跑 `sh check-fontconfig.sh` 自查，等宽分类也在检查项里。各桌面工具包的具体
-取舍与源码出处记在 `APPENDIX-toolkits.md`，打包者与提 bug 的人用得上。
+安装后可运行 `sh check-fontconfig.sh` 自查，检查项包含等宽分类。各桌面工具包的取舍
+与源码出处见 `APPENDIX-toolkits.md`，供打包者与反馈问题者参考。
 
-Windows：右键安装 TTC。点阵只在 GDI 下生效——DirectWrite 不读内嵌点阵，所以 UWP
-应用、新版 Office 与浏览器看到的是轮廓。
+Windows：右键安装 TTC。内嵌点阵仅在 GDI 下生效；DirectWrite 不读取内嵌点阵，因此
+UWP 应用、新版 Office 与浏览器显示的是轮廓。
 
 ## 字形来源
 
 汉字、假名、注音、标点与制表符的轮廓取自思源宋体 SC，拉丁轮廓取自 Liberation
-Serif，两者皆 SIL OFL 1.1。点阵的全角部分取自文泉驿点阵宋体，ASCII 取自 X.org
+Serif，两者均为 SIL OFL 1.1。点阵的全角部分取自文泉驿点阵宋体，ASCII 取自 X.org
 misc-fixed。
 
-上游缺失或在这个尺寸下画得不好的字形由本项目按几何生成：23 个制表符与块元素、
-省略号与间隔号一类的点状标点、半角的句点逗号冒号分号。
+上游缺失或在该尺寸下效果欠佳的字形由本项目按几何生成，包括 23 个制表符与块元素、
+省略号与间隔号一类点状标点，以及半角的句点、逗号、冒号、分号。
 
 ## 项目
 
 源码与问题跟踪：<https://github.com/lunzima/GlowSong>
+
 联系：lunzima@lunzima.net
 
 ## 许可
 
-三个目录各自独立，许可见各自的 `LICENSE`；顶层那三个文件（fontconfig 配置、自查
-脚本、工具包附录）是 CC0，全文见 `LICENSE-CC0`，抄走改用不必署名。字体文件的 `name` 表里也带着各自的版权与许可
-声明（name ID 0、13、14），点阵那侧的 BDF 则写在文件头的注释里。
+三个目录各自独立，许可见各自目录内的 `LICENSE`。顶层的三个文件（fontconfig 配置、
+自查脚本、工具包附录）为 CC0，全文见 `LICENSE-CC0`，可任意使用，无需署名。字体
+文件的 `name` 表带有各自的版权与许可声明（name ID 0、13、14）；点阵部分另在 BDF
+文件头的注释中声明。
 
-拼合出来的成品同时衍生自 OFL 与 GPL 两边的材料，而这两个许可对衍生作品的要求
-互斥，因此拼合的结果请自用，不要再分发。需要分发时分发这三个目录，让对方自己拼。
+拼合成品同时衍生自 OFL 与 GPL 两部分的材料，两个许可对衍生作品的要求互斥，因此
+拼合结果仅供自用，不得再分发。需要分发时，发布上述三个目录，由使用者自行拼合。

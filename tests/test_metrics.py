@@ -8,7 +8,7 @@ from fontTools.ttLib import TTFont
 
 from build import cli, metrics
 
-ROOT = Path(__file__).resolve().parents[1] / "glowsong-base-1.008"
+ROOT = Path(__file__).resolve().parents[1] / "glowsong-base-1.009"
 FILES = (
     "GlowSongBase-Regular.ttf",
     "GlowSongBaseMono-Regular.ttf",

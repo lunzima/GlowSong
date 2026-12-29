@@ -4,7 +4,7 @@
     python -m build.cli slim                  # GB2312 outline only
     python -m build.cli full --fontforge --hinting
 
-Products are written to glowsong-base-1.008/out/. FontForge simplification and
+Products are written to glowsong-base-1.009/out/. FontForge simplification and
 Chlorophytum/ttfautohint hinting are opt-in. A requested step whose tools are
 absent stops the build with an error; only an option left off is skipped.
 """

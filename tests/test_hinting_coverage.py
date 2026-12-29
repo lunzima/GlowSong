@@ -19,7 +19,7 @@ from pathlib import Path
 
 from build import hint
 
-CONFIG = (Path(__file__).resolve().parents[1] / "glowsong-base-1.008"
+CONFIG = (Path(__file__).resolve().parents[1] / "glowsong-base-1.009"
           / "build" / "hcfg.json")
 
 UNIVERSAL = [0, 0x10FFFF]

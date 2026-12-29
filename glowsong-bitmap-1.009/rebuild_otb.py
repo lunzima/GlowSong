@@ -15,6 +15,7 @@ from fontTools.ttLib.tables.E_B_L_C_ import Strike, eblc_index_sub_table_1
 
 ROOT = Path(__file__).resolve().parent
 STRIKES = range(12, 17)
+VERSION = '1.009'
 
 
 def parse_bdf(path):
@@ -65,8 +66,19 @@ def packed_image(glyph):
     return bytes(result)
 
 
+def stamp_version(font):
+    for record in font['name'].names:
+        if record.nameID == 5:
+            record.string = f'Version {VERSION}'
+        elif record.nameID == 3:
+            ps_name = record.toUnicode().rsplit(';', 1)[-1]
+            record.string = f'{VERSION};GSng;{ps_name}'
+    font['head'].fontRevision = float(VERSION)
+
+
 def rebuild(template_path, bdf_dir, output_path):
     font = TTFont(template_path, recalcTimestamp=False)
+    stamp_version(font)
     cmap = font.getBestCmap()
     names = font.getGlyphOrder()
     by_name = {}

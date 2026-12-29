@@ -10,7 +10,7 @@ GBK 与 GB2312 各有比例与等宽两款，同组两款的字形与度量相�
 区块为整格（1 em），包括希腊字母、西里尔字母与带重音的拉丁字母。字体只有这两种宽度。
 
 全部字面与星霞黑体共用 1.140625 em 的行高（292/256），可按同一基线混排；完整度量与
-系统宋体、黑体的逐字段比较见 `glowsong-base-1.008/METRICS.md`。
+系统宋体、黑体的逐字段比较见 `glowsong-base-1.009/METRICS.md`。
 
 ## 内容
 
@@ -18,9 +18,9 @@ GBK 与 GB2312 各有比例与等宽两款，同组两款的字形与度量相�
 
 | 目录 / 文件 | 内容 | 许可 |
 |---|---|---|
-| `glowsong-base-1.008/` | 轮廓字体、Ext A、矢量管线源码 | SIL OFL 1.1 |
-| `glowsong-bitmap-1.008/` | 点阵字体、五档 BDF 源码 | GPL v2 + 字体嵌入例外 |
-| `sbitgraft-1.008/` | 拼合工具，单个 C 文件 | MIT |
+| `glowsong-base-1.009/` | 轮廓字体、Ext A、矢量管线源码 | SIL OFL 1.1 |
+| `glowsong-bitmap-1.009/` | 点阵字体、五档 BDF 源码 | GPL v2 + 字体嵌入例外 |
+| `sbitgraft-1.009/` | 拼合工具，单个 C 文件 | MIT |
 | `LICENSE-MIT` | 字体 `fpgm` 表内 hinting 运行时的许可 | MIT |
 | `65-glowsong.conf`、`check-fontconfig.sh` | fontconfig 配置与自查脚本 | CC0 1.0 |
 | `APPENDIX-toolkits.md` | 各桌面工具包行为的实测记录（英文） | CC0 1.0 |
@@ -37,9 +37,9 @@ GBK 与 GB2312 各有比例与等宽两款，同组两款的字形与度量相�
 需要一个 C99 编译器，无其他依赖。
 
 ```sh
-BASE=glowsong-base-1.008
-BITS=glowsong-bitmap-1.008
-GRAFT=sbitgraft-1.008
+BASE=glowsong-base-1.009
+BITS=glowsong-bitmap-1.009
+GRAFT=sbitgraft-1.009
 
 make -C "$GRAFT"
 
@@ -62,7 +62,7 @@ Linux：
 
 ```sh
 mkdir -p ~/.local/share/fonts ~/.config/fontconfig/conf.d
-cp GlowSong-GBK.ttc glowsong-base-1.008/GlowSongExtA-Regular.ttf \
+cp GlowSong-GBK.ttc glowsong-base-1.009/GlowSongExtA-Regular.ttf \
    ~/.local/share/fonts/
 cp 65-glowsong.conf ~/.config/fontconfig/conf.d/
 fc-cache -f

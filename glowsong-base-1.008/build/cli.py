@@ -27,13 +27,18 @@ TARGETS = {
 DEFAULT_TARGETS = ("slim", "full", "ext_a")
 
 
+def _require(requested: bool, available, message: str) -> None:
+    if requested and not available():
+        raise RuntimeError(message)
+
+
 def build_target(name: str, src: vector.SourceSet, *,
                  use_fontforge: bool = True,
                  use_hinting: bool = True) -> tuple[Path, int]:
-    if use_fontforge and not ffsimplify.available():
-        raise RuntimeError("--fontforge requested, but FontForge or the rasteriser is unavailable")
-    if use_hinting and not hint.available():
-        raise RuntimeError("--hinting requested, but Chlorophytum is unavailable")
+    _require(use_fontforge, ffsimplify.available,
+             "--fontforge requested, but FontForge or the rasteriser is unavailable")
+    _require(use_hinting, hint.available,
+             "--hinting requested, but Chlorophytum is unavailable")
     filename, codepoints, spec = TARGETS[name]
     workdir = WORK / f"build_{name}"
     font = vector.build(src, codepoints(), family=spec.family_en,

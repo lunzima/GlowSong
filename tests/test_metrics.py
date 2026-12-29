@@ -33,6 +33,7 @@ class SharedMetricsTest(unittest.TestCase):
                 self.assertEqual(os2.xAvgCharWidth, 128)
                 self.assertEqual((os2.usWeightClass, os2.usWidthClass), (400, 5))
                 self.assertEqual(os2.fsSelection, 0x40)
+                self.assertEqual(os2.panose.bSerifStyle, 2)
                 self.assertEqual((os2.usDefaultChar, os2.usBreakChar,
                                   os2.usMaxContext), (0, 32, 1))
                 self.assertEqual((os2.ySubscriptXSize, os2.ySubscriptYSize,

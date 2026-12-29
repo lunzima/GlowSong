@@ -224,7 +224,7 @@ def class_members(codepoints) -> tuple[int, ...]:
     return tuple(sorted(cp for cp in codepoints if class_of(cp)))
 
 
-def hold_out_faults(codepoints, is_bare=None) -> list[str]:
+def hold_out_faults(codepoints) -> list[str]:
     """Classes held out a member at a time, as messages.
 
     A class is held out whole or not at all. Holding out the two members
@@ -233,25 +233,21 @@ def hold_out_faults(codepoints, is_bare=None) -> list[str]:
     work exists to remove - and it is what a list built by adding points
     gradually turns into. Both directions are checked: a class member that is
     not held out, and a held-out codepoint that belongs to no class at all.
-
-    `is_bare` defaults to `_is_bare`; the parameter is there so the rule can be
-    shown to bite on a list that breaks it.
     """
-    is_bare = is_bare or _is_bare
     faults = []
     members = class_members(codepoints)
     by_class = {}
     for cp in members:
         by_class.setdefault(class_of(cp), []).append(cp)
     for name in sorted(by_class):
-        held = [cp for cp in by_class[name] if is_bare(cp)]
+        held = [cp for cp in by_class[name] if _is_bare(cp)]
         if held and len(held) != len(by_class[name]):
-            missing = [cp for cp in by_class[name] if not is_bare(cp)]
+            missing = [cp for cp in by_class[name] if not _is_bare(cp)]
             faults.append(
                 f"class {name!r} is held out for {len(held)} of "
                 f"{len(by_class[name])} members; still hinted: "
                 + ", ".join(f"U+{cp:04X}" for cp in missing[:6]))
-    for cp in sorted(cp for cp in codepoints if is_bare(cp)):
+    for cp in sorted(cp for cp in codepoints if _is_bare(cp)):
         if class_of(cp) is None and not any(
                 lo <= cp <= hi for lo, hi in UNHINTED_RANGES):
             faults.append(f"U+{cp:04X} is held out and belongs to no class")

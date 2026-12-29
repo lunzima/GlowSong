@@ -1,7 +1,7 @@
 """Carry the tiling block onto GlowSong's cell and rule weight.
 
 `vector.build` calls `adjust(cp, glyph)` after `Source.convert`, so the input is
-already a rounded TrueType glyph on the 256 upem grid. `charset._TABULAR`
+already a rounded TrueType glyph on the 256 upem grid. `charset.TILING_SYMBOLS`
 (U+2500..U+259F) is the tiling set; every other codepoint is returned as the
 same object, because a charset without these glyphs must be a no-op.
 
@@ -184,7 +184,7 @@ def _widen_band(contour):
 
 def adjust(cp: int, glyph) -> "vector.Glyph":
     """Return the tiling glyph in GlowSong's cell; anything else unchanged."""
-    if cp not in charset._TABULAR:
+    if cp not in charset.TILING_SYMBOLS:
         return glyph
     if getattr(glyph, "numberOfContours", 0) <= 0:
         return glyph

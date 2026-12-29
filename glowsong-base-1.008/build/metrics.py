@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
+from fontTools.pens.boundsPen import BoundsPen
 from fontTools.ttLib import TTFont, newTable
 
 # Localised family names live in a data file so the source itself stays ASCII.
@@ -24,12 +25,13 @@ def _names() -> dict:
 VERSION = _names()["version"]
 VENDOR_ID = _names()["vendor_id"]
 
-# Typographic metrics shared by all three reference fonts.
-ASCENT, DESCENT, LINE_GAP = 220, -36, 36
-
-# The full line box shared with GlowHei. The references draw inside 220/-36;
-# this series carries its box rules through the complete 292-unit advance.
+# The line box shared by every GlowHei and GlowSong face, 292 units at upem
+# 256. The typographic ascent/descent are 220/-36; the 36-unit remainder lives
+# in sTypoLineGap, while hhea follows the Windows 232/60 box with no gap.
+ASCENT, DESCENT, LINE_GAP = 220, -36, 0
 WIN_ASCENT, WIN_DESCENT = 232, 60
+TARGET_LINE_HEIGHT = WIN_ASCENT + WIN_DESCENT
+TYPO_LINE_GAP = TARGET_LINE_HEIGHT - (ASCENT - DESCENT)
 
 # OS/2 and post values shared by SimSun, NSimSun and SimHei. Glyph-dependent
 # heights and coverage-derived fields remain calculated for each face.
@@ -41,6 +43,10 @@ STRIKEOUT_SIZE, STRIKEOUT_POSITION = 12, 65
 UNDERLINE_POSITION, UNDERLINE_THICKNESS = -22, 12
 HEAD_FLAGS = 0x000B
 MAX_CONTEXT = 1
+
+# PANOSE serif style: the only OS/2 classification that differs between the
+# sans and serif projects. Every other PANOSE item is shared.
+SERIF_STYLE = 2
 
 # OS/2.xAvgCharWidth, which GDI hands applications as tmAveCharWidth. The half
 # width, not the mean over the glyph set: applications size a character cell
@@ -86,6 +92,7 @@ class FontSpec:
     monospace: bool = False
     gbk_codepage: bool = True
     style: str = "Regular"
+    serif_style: int = SERIF_STYLE
     # Which set of notices this face carries. The outline and bitmap sides are
     # distributed separately under incompatible licences and never meet in one
     # file, so neither may claim the other's terms.
@@ -194,15 +201,20 @@ def _measure(font: TTFont, char: str, default: int) -> int:
 
 
 def ink_extent(font: TTFont) -> tuple[int, int]:
-    """(yMax, -yMin) over all ink, the minimum win ascent/descent needed."""
-    glyf = font["glyf"]
+    """(yMax, -yMin) over all ink, the minimum win ascent/descent needed.
+
+    Measured from the drawn curve, not from `glyph.yMax` and `glyph.yMin`:
+    control points of a quadratic can sit outside the curve they describe.
+    """
+    glyph_set = font.getGlyphSet()
     ymax, ymin = 0, 0
     for name in font.getGlyphOrder():
-        g = glyf[name]
-        if getattr(g, "numberOfContours", 0) <= 0:
+        pen = BoundsPen(glyph_set)
+        glyph_set[name].draw(pen)
+        if pen.bounds is None:
             continue
-        ymax = max(ymax, int(g.yMax))
-        ymin = min(ymin, int(g.yMin))
+        ymax = max(ymax, int(pen.bounds[3]))
+        ymin = min(ymin, int(pen.bounds[1]))
     return ymax, -ymin
 
 
@@ -212,13 +224,13 @@ def win_metrics(font: TTFont) -> tuple[int, int, int]:
     The box is fixed across every GlowHei and GlowSong face. Growth would make
     one product lay out differently, so ink outside it is an outline error.
     """
-    need_asc, need_desc = ink_extent(font)
-    if need_asc > WIN_ASCENT or need_desc > WIN_DESCENT:
+    need_ascent, need_descent = ink_extent(font)
+    if need_ascent > WIN_ASCENT or need_descent > WIN_DESCENT:
         raise ValueError(
-            f"ink reaches {need_asc}/-{need_desc}, outside the shared "
+            f"ink reaches {need_ascent}/-{need_descent}, outside the "
             f"{WIN_ASCENT}/-{WIN_DESCENT} line box"
         )
-    return WIN_ASCENT, WIN_DESCENT, 0
+    return WIN_ASCENT, WIN_DESCENT, LINE_GAP
 
 
 def apply_os2(font: TTFont, spec: FontSpec) -> None:
@@ -234,7 +246,7 @@ def apply_os2(font: TTFont, spec: FontSpec) -> None:
     o2.achVendID = VENDOR_ID
     o2.sTypoAscender = ASCENT
     o2.sTypoDescender = DESCENT
-    o2.sTypoLineGap = LINE_GAP
+    o2.sTypoLineGap = TYPO_LINE_GAP
     # These must cover all ink or Windows clips the descenders.
     asc, desc, _ = win_metrics(font)
     o2.usWinAscent = asc
@@ -263,7 +275,7 @@ def apply_os2(font: TTFont, spec: FontSpec) -> None:
 
     panose = o2.panose
     panose.bFamilyType = 2               # latin text
-    panose.bSerifStyle = 2               # cove (serif)
+    panose.bSerifStyle = spec.serif_style
     panose.bWeight = 5
     # 0 (any) proportional, 9 (monospaced) for the mono face, as the reference font does.
     panose.bProportion = 9 if spec.monospace else 0

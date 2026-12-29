@@ -27,7 +27,7 @@ from fontTools.ttLib import TTFont
 from fontTools.ttLib.tables import ttProgram
 from fontTools.ttLib.tables._g_l_y_f import Glyph, GlyphCoordinates
 
-from build import catchup, outline, sources, strokes
+from build import catchup, metrics, outline, sources, strokes
 
 UPEM = 256
 FULL_WIDTH = UPEM
@@ -38,9 +38,6 @@ HALF_WIDTH = UPEM // 2
 # flattened; both in target upem units. ffsimplify runs after these.
 MAX_ERR = 2.0
 MAX_DEV = 1.5
-
-# Design metrics, matching the reference font.
-ASCENT, DESCENT, LINE_GAP = 220, -36, 36
 
 # Non-CJK full-width glyphs narrower than this fraction of the cell get centred.
 # CJK ink covers 85-94% of the cell, so 0.84 excludes them automatically.
@@ -474,11 +471,13 @@ def build(src: SourceSet, codepoints, family: str = "GlowSong",
 
     builder.setupGlyf(glyf)
     builder.setupHorizontalMetrics(hmtx)
-    builder.setupHorizontalHeader(ascent=ASCENT, descent=DESCENT,
-                                  lineGap=LINE_GAP)
+    builder.setupHorizontalHeader(ascent=metrics.ASCENT, descent=metrics.DESCENT,
+                                  lineGap=metrics.TYPO_LINE_GAP)
     builder.setupNameTable({"familyName": family, "styleName": style})
-    builder.setupOS2(version=3, sTypoAscender=ASCENT, sTypoDescender=DESCENT,
-                     sTypoLineGap=LINE_GAP, usWinAscent=ASCENT,
-                     usWinDescent=-DESCENT)
+    builder.setupOS2(version=3, sTypoAscender=metrics.ASCENT,
+                     sTypoDescender=metrics.DESCENT,
+                     sTypoLineGap=metrics.TYPO_LINE_GAP,
+                     usWinAscent=metrics.ASCENT,
+                     usWinDescent=-metrics.DESCENT)
     builder.setupPost(keepGlyphNames=False)
     return builder.font

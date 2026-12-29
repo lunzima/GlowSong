@@ -421,15 +421,12 @@ def clear_overlap_flags(font: TTFont) -> int:
     return changed
 
 
-def sync_lsb(font: TTFont) -> int:
-    """Align each hmtx lsb with its glyph's actual xMin. Returns the count."""
+def sync_lsb(font: TTFont) -> None:
+    """Align each hmtx lsb with its glyph's actual xMin."""
     glyf, hmtx = font["glyf"], font["hmtx"]
-    fixed = 0
     for name in font.getGlyphOrder():
         g = glyf[name]
         xmin = int(g.xMin) if getattr(g, "numberOfContours", 0) > 0 else 0
         adv, lsb = hmtx[name]
         if lsb != xmin:
             hmtx[name] = (adv, xmin)
-            fixed += 1
-    return fixed

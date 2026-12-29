@@ -7,8 +7,6 @@ against anything; the codec *is* the reference implementation of CP936.
 from functools import lru_cache
 
 EXT_A = range(0x3400, 0x4DB6)            # CJK Ext A, 6582 characters
-BOX_DRAWING = range(0x2500, 0x2580)      # box drawing, 128
-BLOCK_ELEMENTS = range(0x2580, 0x25A0)   # block elements, 32
 
 
 def _decode_table(codec: str, hi_range, lo_range) -> set[int]:
@@ -47,7 +45,9 @@ def cp936_codepoints() -> frozenset[int]:
     return frozenset(_decode_table("cp936", range(0x81, 0xFF), lo))
 
 
-_TABULAR = frozenset(BOX_DRAWING) | frozenset(BLOCK_ELEMENTS)
+# The box-drawing and block elements that tile: they must meet their
+# neighbours at the cell edge.
+TILING_SYMBOLS = frozenset(range(0x2500, 0x25A0))
 
 # Characters the two enumerations above do not both reach, named by hand.
 #
@@ -137,13 +137,13 @@ def slim() -> frozenset[int]:
     GB2312-80 predates the euro and this build is a strict subset of the full
     one, so `CP936_EXTRA` is added here too and the relation still holds.
     """
-    return gb2312_codepoints() | _TABULAR | CP936_EXTRA
+    return gb2312_codepoints() | TILING_SYMBOLS | CP936_EXTRA
 
 
 @lru_cache(maxsize=None)
 def full() -> frozenset[int]:
     """Full build, GBK/CP936 level. This is the one legacy GDI applications need."""
-    return cp936_codepoints() | _TABULAR | CP936_EXTRA
+    return cp936_codepoints() | TILING_SYMBOLS | CP936_EXTRA
 
 
 @lru_cache(maxsize=None)

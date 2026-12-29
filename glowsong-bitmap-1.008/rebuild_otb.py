@@ -1,0 +1,130 @@
+"""Rebuild both bitmap OTFs from the BDF sources in src/.
+
+The existing OTF contributes only non-bitmap metadata and glyph order. Every
+strike's EBDT/EBLC tables are regenerated from the BDF pixels and metrics.
+"""
+import argparse
+import copy
+import os
+from pathlib import Path
+
+from fontTools.ttLib import TTFont, newTable
+from fontTools.ttLib.tables.BitmapGlyphMetrics import SmallGlyphMetrics
+from fontTools.ttLib.tables.E_B_D_T_ import ebdt_bitmap_format_2
+from fontTools.ttLib.tables.E_B_L_C_ import Strike, eblc_index_sub_table_1
+
+
+def parse_bdf(path):
+    glyphs = {}
+    cur = None
+    in_bitmap = False
+    for raw in Path(path).read_bytes().splitlines():
+        line = raw.decode('ascii').strip()
+        if line.startswith('STARTCHAR '):
+            cur = {'rows': []}
+        elif cur is None:
+            continue
+        elif line.startswith('ENCODING '):
+            cur['cp'] = int(line.split()[1])
+        elif line.startswith('DWIDTH '):
+            cur['advance'] = int(line.split()[1])
+        elif line.startswith('BBX '):
+            cur['bbx'] = tuple(int(v) for v in line.split()[1:5])
+        elif line == 'BITMAP':
+            in_bitmap = True
+        elif line == 'ENDCHAR':
+            glyphs[cur['cp']] = cur
+            cur = None
+            in_bitmap = False
+        elif in_bitmap:
+            cur['rows'].append(int(line, 16))
+    return glyphs
+
+
+def packed_image(glyph):
+    w, _, _, _ = glyph['bbx']
+    row_bits = (w + 7) // 8 * 8
+    bits = []
+    for row in glyph['rows']:
+        bits.extend((row >> (row_bits - 1 - x)) & 1 for x in range(w))
+    bits.extend([0] * (-len(bits) % 8))
+    result = bytearray()
+    for i in range(0, len(bits), 8):
+        value = 0
+        for bit in bits[i:i + 8]:
+            value = value << 1 | bit
+        result.append(value)
+    return bytes(result)
+
+
+def rebuild(template_path, bdf_dir, output_path):
+    font = TTFont(template_path, recalcTimestamp=False)
+    cmap = font.getBestCmap()
+    names = font.getGlyphOrder()
+    by_name = {}
+    for cp, name in cmap.items():
+        by_name.setdefault(name, cp)
+    ebdt = newTable('EBDT')
+    ebdt.version = 2.0
+    ebdt.strikeData = []
+    eblc = newTable('EBLC')
+    eblc.version = 2.0
+    eblc.numSizes = 5
+    eblc.strikes = []
+    for px in range(12, 17):
+        glyphs = parse_bdf(bdf_dir / f'glowsong-{px}px.bdf')
+        strike = Strike()
+        table = copy.deepcopy(font['EBLC'].strikes[px - 12].bitmapSizeTable)
+        table.indexSubTableArrayOffset = 0
+        table.indexTablesSize = 0
+        table.numberOfIndexSubTables = 1
+        table.startGlyphIndex = 1
+        table.endGlyphIndex = len(names) - 1
+        strike.bitmapSizeTable = table
+        subtable = eblc_index_sub_table_1(None, None)
+        subtable.indexFormat = 1
+        subtable.imageFormat = 2
+        subtable.imageDataOffset = 0
+        subtable.names = []
+        bitmaps = {}
+        for glyph_id in range(1, len(names)):
+            name = names[glyph_id]
+            cp = by_name.get(name)
+            if cp is None:
+                continue
+            source = glyphs[cp]
+            w, h, xo, yo = source['bbx']
+            bitmap = ebdt_bitmap_format_2(None, None)
+            metrics = SmallGlyphMetrics()
+            metrics.height = h
+            metrics.width = w
+            metrics.BearingX = xo
+            metrics.BearingY = yo + h
+            metrics.Advance = source['advance']
+            bitmap.metrics = metrics
+            bitmap.imageData = packed_image(source)
+            bitmaps[name] = bitmap
+            subtable.names.append(name)
+        strike.indexSubTables.append(subtable)
+        eblc.strikes.append(strike)
+        ebdt.strikeData.append(bitmaps)
+    font['EBLC'] = eblc
+    font['EBDT'] = ebdt
+    temp = output_path.with_name(output_path.name + '.tmp')
+    font.save(temp)
+    os.replace(temp, output_path)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('root', nargs='?', type=Path, default=Path(__file__).resolve().parent)
+    args = parser.parse_args()
+    src = args.root / 'src'
+    for stem in ('GlowSongBitmap', 'GlowSongGBBitmap'):
+        target = args.root / f'{stem}.otb'
+        rebuild(target, src, target)
+        print(target.name)
+
+
+if __name__ == '__main__':
+    main()
